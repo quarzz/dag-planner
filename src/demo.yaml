@@ -1,0 +1,168 @@
+# A self-study plan leading to a research paper
+version: 1
+name: Mathematics
+start: 2026-12-01
+workdays: [mon, tue, wed, thu, fri]
+
+tasks:
+  combinatorics:
+    title: Combinatorics
+    description: |
+      ## Foundations of combinatorics
+
+      Review bijections, inclusion-exclusion and generating functions.
+
+      - [x] Prove the binomial theorem in two ways
+      - [x] Solve the derangement problem
+      - [x] Summarize the main counting identities
+    days: 8
+    color: blue
+    completed: 2026-12-10
+    links: [https://en.wikipedia.org/wiki/Combinatorics]
+
+  lp:
+    title: Linear Programming
+    days: 6
+    color: purple
+    completed: 2026-12-18
+
+  algebra:
+    title: Abstract Algebra
+    days: 10
+    remaining: 8
+    color: amber
+    description: |
+      ## Groups and symmetries
+
+      Study group actions and the isomorphism theorems. Keep a working list of examples and counterexamples.
+
+      ### Reading
+
+      - [x] Read Dummit & Foote, Chapter 1
+      - [x] Review [group actions](https://en.wikipedia.org/wiki/Group_action)
+      - [ ] Read Chapter 3 on quotient groups
+
+      ### Exercises
+
+      - [ ] Compute the orbits of the symmetries of a square
+      - [ ] Prove the orbit-stabilizer theorem
+      - [ ] Write up a proof of the first isomorphism theorem
+
+      Try generating the units modulo 12 in Python.
+
+      ```python
+      from math import gcd
+      units = [x for x in range(12) if gcd(x, 12) == 1]
+      ```
+
+
+  review:
+    title: Literature Review
+    days: 5
+    color: green
+    links: ['obsidian://open?vault=Research&file=Reading%20list']
+
+  counting:
+    title: Advanced Counting
+    days: 10
+    color: blue
+    after: [combinatorics]
+
+  duality:
+    title: LP Duality
+    days: 7
+    color: purple
+    after: [lp]
+
+  rings:
+    title: Polynomial Rings
+    days: 8
+    color: amber
+    after: [algebra]
+
+  questions:
+    title: Research Questions
+    description: |
+      ## Narrow the scope
+
+      Which extremal bounds admit a short proof via LP duality?
+
+      - [ ] Identify three candidate problems
+      - [ ] Collect the best known bounds
+      - [ ] Choose one problem and state a conjecture
+    days: 4
+    color: green
+    after: [review]
+
+  extremal:
+    title: Extremal Set Theory
+    days: 12
+    color: blue
+    after: [counting]
+
+  matroids:
+    title: Matroid Theory
+    days: 10
+    color: purple
+    after: [counting, duality]
+
+  fields:
+    title: Finite Fields
+    days: 8
+    color: amber
+    after: [rings]
+
+  examples:
+    title: Proof Strategies
+    days: 6
+    color: green
+    after: [questions, rings]
+
+  probability:
+    title: Probabilistic Method
+    days: 10
+    color: blue
+    after: [extremal]
+
+  polymatroids:
+    title: Polymatroids
+    days: 9
+    color: purple
+    after: [matroids]
+
+  codes:
+    title: Linear Codes
+    days: 7
+    color: amber
+    after: [fields, matroids]
+
+  proofs:
+    title: Proof Verification
+    days: 8
+    color: green
+    after: [examples, fields]
+
+  hypergraphs:
+    title: Hypergraphs
+    days: 9
+    color: blue
+    after: [probability, polymatroids]
+
+  draft:
+    title: Paper Draft
+    description: |
+      ## Manuscript checklist
+
+      - [ ] Introduce the problem and related work
+      - [ ] Write the main theorem and proof
+      - [ ] Check notation and references
+      - [ ] Prepare the abstract
+    days: 12
+    color: green
+    after: [codes, proofs]
+
+  paper:
+    title: Submit Preprint
+    days: 3
+    color: green
+    after: [draft, hypergraphs]
