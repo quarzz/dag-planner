@@ -33,22 +33,55 @@ export function boundViewport(
   return { x: limit(view.x, w, left, right), y: limit(view.y, h, top, bottom), zoom }
 }
 
-// Establish column preferences from the graph with every root in the first
-// layer. Starting layer offsets can then move chains vertically.
+// Reserve preferred columns before moving any collisions to a free slot.
+// Simple continuations take precedence over joins.
+function placeColumns(
+  layer: string[],
+  tasks: Tasks,
+  count: number,
+  preferred: (id: string) => number,
+) {
+  const slots: Record<string, number> = {}
+  const occupied = new Set<number>()
+  const displaced: string[] = []
+  for (const id of [...layer].sort(
+    (a, b) => (tasks[a].after?.length ?? 0) - (tasks[b].after?.length ?? 0),
+  )) {
+    const slot = preferred(id)
+    if (occupied.has(slot)) displaced.push(id)
+    else {
+      occupied.add(slot)
+      slots[id] = slot
+    }
+  }
+  for (const id of displaced) {
+    const desired = preferred(id)
+    let nearest = -1
+    for (let slot = 0; slot < count; slot++) {
+      if (occupied.has(slot)) continue
+      if (nearest === -1 || Math.abs(slot - desired) < Math.abs(nearest - desired)) nearest = slot
+    }
+    occupied.add(nearest)
+    slots[id] = nearest
+  }
+  return slots
+}
+
+// Establish column preferences with every root in the first layer.
+// Starting layer offsets can then move chains vertically.
 function preferredColumns(tasks: Tasks, layers: string[][]) {
   const count = Math.max(1, ...layers.map((l) => l.length))
   const positions: Record<string, Point> = {}
   layers.forEach((layer, row) => {
-    let min = 0
-    layer.forEach((id, index) => {
+    const slots = placeColumns(layer, tasks, count, (id) => {
       const parents = tasks[id].after ?? []
-      const center = parents.length
-        ? parents.reduce((s, p) => s + positions[p].x, 0) / parents.length / stepX
-        : index + (count - layer.length) / 2
-      const slot = Math.max(min, Math.min(count - layer.length + index, Math.round(center)))
-      positions[id] = { x: slot * stepX, y: row * stepY }
-      min = slot + 1
+      return Math.round(
+        parents.length
+          ? parents.reduce((s, p) => s + positions[p].x, 0) / parents.length / stepX
+          : layer.indexOf(id) + (count - layer.length) / 2,
+      )
     })
+    for (const id of layer) positions[id] = { x: slots[id] * stepX, y: row * stepY }
   })
   return { positions, count }
 }
@@ -69,31 +102,8 @@ export function layout(tasks: Tasks, { layers }: Pick<Plan, 'layers'>) {
   const positions: Record<string, Point> = {}
 
   layers.forEach((layer, row) => {
-    const occupied = new Set<number>()
-    const displaced: string[] = []
-    // Reserve the preferred columns first. Roots and simple chains take
-    // precedence over joins when moving a chain creates a collision.
-    const priority = [...layer].sort(
-      (a, b) => (tasks[a].after?.length ?? 0) - (tasks[b].after?.length ?? 0),
-    )
-    for (const id of priority) {
-      const slot = preferred.positions[id].x / stepX
-      if (occupied.has(slot)) displaced.push(id)
-      else {
-        occupied.add(slot)
-        positions[id] = { x: slot * stepX, y: row * stepY }
-      }
-    }
-    for (const id of displaced) {
-      const desired = preferred.positions[id].x / stepX
-      let nearest = -1
-      for (let slot = 0; slot < count; slot++) {
-        if (occupied.has(slot)) continue
-        if (nearest === -1 || Math.abs(slot - desired) < Math.abs(nearest - desired)) nearest = slot
-      }
-      occupied.add(nearest)
-      positions[id] = { x: nearest * stepX, y: row * stepY }
-    }
+    const slots = placeColumns(layer, tasks, count, (id) => preferred.positions[id].x / stepX)
+    for (const id of layer) positions[id] = { x: slots[id] * stepX, y: row * stepY }
   })
   return { positions, span: (count - 1) * stepX + width }
 }

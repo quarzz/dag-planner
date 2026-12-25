@@ -410,3 +410,35 @@ describe('visual edits', () => {
     ).toThrow()
   })
 })
+
+it('keeps independent chains straight when their YAML declarations are interleaved', () => {
+  const tasks = {
+    research: a,
+    practice: a,
+    counting: a,
+    practiceNext: { ...a, after: ['practice'] },
+    lp: a,
+    countingNext: { ...a, after: ['counting'] },
+    researchNext: { ...a, after: ['research'] },
+    lpNext: { ...a, after: ['lp'] },
+    researchLast: { ...a, after: ['researchNext'] },
+    practiceLast: { ...a, after: ['practiceNext'] },
+    lpLast: { ...a, after: ['lpNext'] },
+    countingLast: { ...a, after: ['countingNext'] },
+  }
+  const plan = run({ ...base, tasks })
+  const { positions } = layout(tasks, plan)
+  expect(plan.layers[1]).toEqual(['practiceNext', 'countingNext', 'researchNext', 'lpNext'])
+  for (const id of ['research', 'practice', 'counting', 'lp']) {
+    expect(positions[id + 'Next'].x).toBe(positions[id].x)
+    expect(positions[id + 'Last'].x).toBe(positions[id].x)
+  }
+})
+
+it('routes long edges straight across empty layers and around intervening cards', () => {
+  const start = { x: 124, y: 88 }
+  const finish = { x: 124, y: 452 }
+  expect(route(start, finish)).toBe('M 124 88 L 124 452')
+  expect(route(start, finish, start.x, true)).toContain('Q')
+  expect(route(start, { ...finish, x: 418 })).toContain('Q')
+})
